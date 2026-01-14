@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Message - AirTicket System{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 50px auto; text-align: center;">
+    <div class="card">
+        <div class="card-header">
+            <h2>{{ heading }}</h2>
+        </div>
+        
+        <div style="padding: 40px 20px;">
+            <div style="font-size: 48px; margin-bottom: 20px;">
+                {% if "success" in heading|lower %}
+                    ✅
+                {% elif "error" in heading|lower or "failed" in heading|lower %}
+                    ❌
+                {% elif "warning" in heading|lower %}
+                    ⚠️
+                {% else %}
+                    ℹ️
+                {% endif %}
+            </div>
+            
+            <p style="font-size: 16px; color: #2c3e50; margin-bottom: 30px; line-height: 1.6;">
+                {{ message }}
+            </p>
+            
+            <a href="{{ back_url }}" class="btn btn-primary" style="padding: 10px 30px;">
+                {% if "back" in back_url|lower %}
+                    Go Back
+                {% else %}
+                    Continue
+                {% endif %}
+            </a>
+        </div>
+    </div>
+    
+    <div style="margin-top: 20px; color: #7f8c8d; font-size: 12px;">
+        {# PERBAIKAN: Gunakan tanggal tanpa today_date atau gunakan now() #}
+        AirTicket Tracking System • 
+        {% if today_date is defined %}
+            {{ today_date.strftime('%Y-%m-%d') }}
+        {% else %}
+            {{ now().strftime('%Y-%m-%d') if now is defined else '' }}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

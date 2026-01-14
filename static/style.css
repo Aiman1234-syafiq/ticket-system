@@ -1,0 +1,8 @@
+body { background:#f6f7fb; }
+.navbar { border-bottom: 1px solid #eee; }
+.card { border:0; border-radius: 14px; }
+.table { background:#fff; border-radius:14px; overflow:hidden; }
+.badge { padding: 8px 10px; border-radius: 999px; }
+.small-muted { color:#6c757d; font-size:.9rem; }
+.kv { font-size:.9rem; color:#6c757d; }
+.kv b { color:#111; font-size:1rem; }

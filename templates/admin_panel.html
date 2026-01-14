@@ -1,0 +1,599 @@
+{% extends "base.html" %}
+
+{% block title %}Super Admin Panel - AirTicket System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>👑 Super Admin Control Panel</h2>
+    </div>
+    
+    <div class="mb-4">
+        <div class="alert alert-info">
+            <strong>⚡ SUPER ADMIN MODE ACTIVE</strong> - Full system control access granted
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="stats-grid mb-4">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-value">{{ total_users }}</div>
+            <div class="stat-label">Total Users</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">👷</div>
+            <div class="stat-value">{{ total_workers }}</div>
+            <div class="stat-label">Total Workers</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-value">{{ total_audits }}</div>
+            <div class="stat-label">Audit Logs</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">💾</div>
+            <div class="stat-value">{{ backup_count or 0 }}</div>
+            <div class="stat-label">Backups</div>
+        </div>
+    </div>
+    
+    <!-- System Management Cards -->
+    <div class="admin-dashboard-grid mb-4">
+        <!-- Database Management -->
+        <div class="admin-stat-card">
+            <h3>🗄️ Database Management</h3>
+            <div class="mb-3">
+                <a href="{{ url_for('system_backup') }}" class="btn btn-primary btn-sm" onclick="showLoading()">
+                    💾 Create Backup
+                </a>
+                <a href="#" class="btn btn-secondary btn-sm" onclick="showBackupList()">
+                    📋 View Backups
+                </a>
+            </div>
+            <div class="text-muted">
+                <small>Last backup: {{ last_backup or 'Never' }}</small>
+            </div>
+        </div>
+        
+        <!-- User Management -->
+        <div class="admin-stat-card">
+            <h3>👤 User Administration</h3>
+            <div class="mb-3">
+                <a href="{{ url_for('users_list') }}" class="btn btn-primary btn-sm">
+                    👥 Manage Users
+                </a>
+                <a href="{{ url_for('user_new') }}" class="btn btn-success btn-sm">
+                    ➕ Create User
+                </a>
+            </div>
+            <div class="text-muted">
+                <small>Active users: {{ active_users or 'N/A' }}</small>
+            </div>
+        </div>
+        
+        <!-- System Tools -->
+        <div class="admin-stat-card">
+            <h3>⚙️ System Tools</h3>
+            <div class="mb-3">
+                <a href="{{ url_for('system_stats') }}" class="btn btn-info btn-sm">
+                    📊 System Stats
+                </a>
+                <a href="{{ url_for('audit_log') }}" class="btn btn-warning btn-sm">
+                    📝 Audit Log
+                </a>
+            </div>
+            <div class="text-muted">
+                <small>System uptime: {{ uptime or 'N/A' }}</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Advanced Tools Section -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3>🛠️ Advanced Administration Tools</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h4>Database Operations</h4>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button class="btn btn-secondary btn-sm" onclick="optimizeDatabase()">
+                            🔧 Optimize DB
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="vacuumDatabase()">
+                            💨 Vacuum DB
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="clearOldLogs()">
+                            🗑️ Clear Old Logs
+                        </button>
+                    </div>
+                    
+                    <h4>User Management</h4>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button class="btn btn-info btn-sm" onclick="exportAllUsers()">
+                            📤 Export Users
+                        </button>
+                        <button class="btn btn-warning btn-sm" onclick="deactivateInactiveUsers()">
+                            ⏸️ Deactivate Inactive
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <h4>System Maintenance</h4>
+                    <div class="mb-3">
+                        <div class="form-group">
+                            <label class="form-label">Quick Impersonation</label>
+                            <select class="form-control" id="impersonateUser" onchange="quickImpersonate(this.value)">
+                                <option value="">Select user to impersonate...</option>
+                                {% for user in active_users_list %}
+                                <option value="{{ user.user_id }}">{{ user.username }} ({{ user.role }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <h4>Worker Management</h4>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <a href="{{ url_for('deleted_workers') }}" class="btn btn-warning btn-sm">
+                            🗑️ View Deleted
+                        </a>
+                        <button class="btn btn-danger btn-sm" onclick="permanentDeleteOld()">
+                            ⚡ Purge Old
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Information -->
+    <div class="card">
+        <div class="card-header">
+            <h3>ℹ️ System Information</h3>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Application Info</h5>
+                    <table class="table">
+                        <tr>
+                            <td><strong>Version</strong></td>
+                            <td>v2.0 Enterprise</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Database</strong></td>
+                            <td>{{ db_info.name if db_info else 'SQLite' }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Server Time</strong></td>
+                            <td id="serverTime">{{ current_datetime }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Session ID</strong></td>
+                            <td>{{ session.session_id[:8] if session.session_id else 'N/A' }}...</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="col-md-6">
+                    <h5>User Information</h5>
+                    <table class="table">
+                        <tr>
+                            <td><strong>Logged in as</strong></td>
+                            <td>{{ session.get('username') }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>IP Address</strong></td>
+                            <td>{{ request.remote_addr }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>User Agent</strong></td>
+                            <td><small>{{ request.user_agent.string[:50] }}...</small></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Login Time</strong></td>
+                            <td>{{ session.get('login_time', 'Recent') }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Backup List Modal -->
+<div id="backupModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; padding:20px;">
+    <div style="background:white; padding:20px; border-radius:8px; max-width:800px; margin:50px auto;">
+        <h3>📋 Database Backups</h3>
+        <div id="backupList" style="max-height:400px; overflow-y:auto; margin:15px 0;"></div>
+        <button class="btn btn-secondary mt-3" onclick="hideBackupList()">Close</button>
+    </div>
+</div>
+
+<script>
+// ==================== UTILITY FUNCTIONS ====================
+function showLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'flex';
+}
+
+function hideLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'none';
+}
+
+function showNotification(message, type = 'info') {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type}`;
+    notification.innerHTML = `
+        ${type === 'success' ? '✅' : type === 'danger' ? '❌' : type === 'warning' ? '⚠️' : 'ℹ️'}
+        ${message}
+    `;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        max-width: 300px;
+        animation: slideIn 0.3s ease-out;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        notification.style.transition = 'opacity 0.5s';
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 500);
+    }, 5000);
+}
+
+// ==================== CORE FUNCTIONS ====================
+// Initialize server time update
+function updateServerTime() {
+    const now = new Date();
+    document.getElementById('serverTime').textContent = 
+        now.toLocaleString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+}
+setInterval(updateServerTime, 1000);
+
+// Backup functions
+
+function showBackupList() {
+    showLoading();
+    fetch('/admin/backups/list')
+        .then(r => r.json())
+        .then(data => {
+            hideLoading();
+
+            const backups = data.backups || [];
+            let html = '<div class="list-group">';
+
+            if (backups.length > 0) {
+                backups.forEach(backup => {
+                    html += `
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${backup.name}</strong><br>
+                            <small class="text-muted">
+                                ${backup.created} • ${(backup.size / 1024).toFixed(1)} KB
+                            </small>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-primary"
+                                onclick="downloadBackup('${backup.name}')">
+                                ⬇️ Download
+                            </button>
+                            <button class="btn btn-sm btn-danger ml-2"
+                                onclick="deleteBackup('${backup.name}')">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    </div>`;
+                });
+            } else {
+                html += `
+                <div class="list-group-item text-center text-muted">
+                    No backups found
+                </div>`;
+            }
+
+            html += '</div>';
+            document.getElementById('backupList').innerHTML = html;
+            document.getElementById('backupModal').style.display = 'block';
+        })
+        .catch(err => {
+            hideLoading();
+            document.getElementById('backupList').innerHTML =
+                `<div class="alert alert-danger">
+                    Error loading backups: ${err}
+                </div>`;
+            document.getElementById('backupModal').style.display = 'block';
+        });
+}
+
+function hideBackupList() {
+    document.getElementById('backupModal').style.display = 'none';
+}
+
+function downloadBackup(filename) {
+    window.open(`/admin/backups/download/${encodeURIComponent(filename)}`, '_blank');
+    showNotification(`Downloading backup: ${filename}`, 'info');
+}
+
+function deleteBackup(filename) {
+    if (confirm(`Delete backup "${filename}"?\n\nThis action cannot be undone.`)) {
+        showLoading();
+        fetch(`/admin/backups/delete/${encodeURIComponent(filename)}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                showNotification(`✅ Backup "${filename}" deleted`, 'success');
+                showBackupList();
+            } else {
+                showNotification(`❌ Error: ${data.message}`, 'danger');
+            }
+        });
+    }
+}
+
+
+// Database operations
+function optimizeDatabase() {
+    if (confirm('Optimize database?\n\nThis will improve query performance and reduce fragmentation.')) {
+        showLoading();
+        fetch('/admin/db/optimize')
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showNotification('✅ Database optimized successfully!', 'success');
+                } else {
+                    showNotification(`❌ Error: ${data.message}`, 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showNotification(`❌ Error: ${error}`, 'danger');
+            });
+    }
+}
+
+function vacuumDatabase() {
+    if (confirm('Vacuum database?\n\n⚠️ This will rebuild the database file to reclaim space.\nThe system may be unresponsive for a few seconds.')) {
+        showLoading();
+        fetch('/admin/db/vacuum')
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showNotification('✅ Database vacuum completed!', 'success');
+                } else {
+                    showNotification(`❌ Error: ${data.message}`, 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                showNotification(`❌ Error: ${error}`, 'danger');
+            });
+    }
+}
+
+function clearOldLogs() {
+    if (confirm('Clear audit logs older than 90 days?\n\nThis will permanently delete old log entries.\nRecent logs will be preserved.')) {
+        showLoading();
+        fetch('/admin/logs/clear-old', { 
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                const count = data.deleted || data.count || 0;
+                showNotification(`✅ Cleared ${count} old audit logs`, 'success');
+            } else {
+                showNotification(`❌ Error: ${data.message}`, 'danger');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            showNotification(`❌ Error: ${error}`, 'danger');
+        });
+    }
+}
+
+// User management
+function exportAllUsers() {
+    showLoading();
+    window.open('/users/export', '_blank');
+    setTimeout(() => {
+        hideLoading();
+        showNotification('✅ Users export started', 'info');
+    }, 1000);
+}
+
+function deactivateInactiveUsers() {
+    if (confirm('Deactivate users who haven\'t logged in for 90 days?\n\nOnly non-SUPER_ADMIN users will be affected.\nActive users will remain unchanged.')) {
+        showLoading();
+        fetch('/admin/users/deactivate-inactive', { 
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                showNotification(`✅ Deactivated ${data.count} inactive users`, 'success');
+            } else {
+                showNotification(`❌ Error: ${data.message}`, 'danger');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            showNotification(`❌ Error: ${error}`, 'danger');
+        });
+    }
+}
+
+function quickImpersonate(userId) {
+    if (!userId) return;
+    
+    const select = document.getElementById('impersonateUser');
+    const selectedOption = select.options[select.selectedIndex];
+    const username = selectedOption.text.split(' (')[0];
+    
+    if (confirm(`Impersonate user: ${username}?\n\nYou will be logged in as this user.\nClick "Stop Impersonating" (top banner) to return to admin mode.`)) {
+        showLoading();
+        window.location.href = `/users/${userId}/impersonate`;
+    }
+}
+
+function permanentDeleteOld() {
+    if (confirm('PERMANENTLY delete workers deleted more than 30 days ago?\n\n⚠️⚠️⚠️ WARNING: THIS IS IRREVERSIBLE!\n\nDeleted records cannot be recovered.\nOnly soft-deleted workers older than 30 days will be affected.')) {
+        showLoading();
+        fetch('/admin/workers/purge-old', { 
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                showNotification(`✅ Permanently deleted ${data.deleted} old records`, 'success');
+            } else {
+                showNotification(`❌ Error: ${data.message}`, 'danger');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            showNotification(`❌ Error: ${error}`, 'danger');
+        });
+    }
+}
+
+// Close modal when clicking outside
+document.addEventListener('click', function(event) {
+    const modal = document.getElementById('backupModal');
+    if (event.target === modal) {
+        hideBackupList();
+    }
+});
+
+// Reset impersonation dropdown after selection
+document.getElementById('impersonateUser').addEventListener('change', function() {
+    if (this.value === '') return;
+    setTimeout(() => {
+        this.value = '';
+    }, 100);
+});
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('%c⚡ SUPER ADMIN PANEL LOADED ⚡', 
+        'background: linear-gradient(45deg, #9b59b6, #e74c3c); color: white; font-size: 14px; padding: 8px; border-radius: 4px;');
+    
+    // Set session ID if not present
+    if (!sessionStorage.getItem('admin_session_id')) {
+        sessionStorage.setItem('admin_session_id', Date.now().toString(36) + Math.random().toString(36).substr(2));
+    }
+});
+</script>
+
+<style>
+.admin-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.admin-stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    border: 1px solid #eaeaea;
+    border-top: 4px solid #3498db;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.admin-stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.admin-stat-card h3 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+    font-size: 18px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+}
+
+.list-group {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.list-group-item {
+    padding: 12px 15px;
+    border: none;
+    border-bottom: 1px solid #dee2e6;
+    transition: background-color 0.2s;
+}
+
+.list-group-item:hover {
+    background-color: #f8f9fa;
+}
+
+.list-group-item:last-child {
+    border-bottom: none;
+}
+
+.ml-2 {
+    margin-left: 8px;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(100px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+</style>
+{% endblock %}

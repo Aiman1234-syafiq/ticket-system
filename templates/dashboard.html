@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AirTicket System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>📊 Dashboard Overview</h2>
+        <div class="d-flex align-center gap-2">
+            <span class="badge role-{{ session.role.lower().replace('_', '-') }}">
+                {{ session.role }}
+            </span>
+            <span class="text-muted">{{ current_date.strftime('%d %B %Y') }}</span>
+        </div>
+    </div>
+    
+    <div class="stats-grid mb-4">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-value">{{ stats.total_workers if stats.total_workers else stats.active_workers }}</div>
+            <div class="stat-label">
+                {% if stats.total_workers is not none %}
+                    Total Workers
+                {% else %}
+                    My Active Workers
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value">{{ stats.active_workers }}</div>
+            <div class="stat-label">Active Workers</div>
+        </div>
+        
+        {% if stats.workers_created is not none %}
+        <div class="stat-card">
+            <div class="stat-icon">➕</div>
+            <div class="stat-value">{{ stats.workers_created }}</div>
+            <div class="stat-label">Workers Created</div>
+        </div>
+        {% endif %}
+        
+        {% if stats.workers_assigned is not none %}
+        <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-value">{{ stats.workers_assigned }}</div>
+            <div class="stat-label">Workers Assigned</div>
+        </div>
+        {% endif %}
+        
+        {% if stats.total_users is not none %}
+        <div class="stat-card">
+            <div class="stat-icon">👤</div>
+            <div class="stat-value">{{ stats.total_users }}</div>
+            <div class="stat-label">Active Users</div>
+        </div>
+        {% endif %}
+        
+        {% if stats.completed_periods is not none %}
+        <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-value">{{ stats.completed_periods }}</div>
+            <div class="stat-label">Completed Periods</div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="form-row">
+        <div class="form-col">
+            <div class="card">
+                <div class="card-header">
+                    <h3>🚀 Quick Actions</h3>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if has_permission('create_worker') %}
+                    <a href="{{ url_for('worker_new') }}" class="btn btn-success">
+                        ➕ Add New Worker
+                    </a>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('workers_list') }}" class="btn btn-primary">
+                        👥 View All Workers
+                    </a>
+                    
+                    <a href="{{ url_for('reports') }}" class="btn btn-warning">
+                        📋 Generate Reports
+                    </a>
+                    
+                    {% if has_permission('export_reports') %}
+                    <a href="{{ url_for('report_export_excel') }}" class="btn btn-info">
+                        📥 Export to Excel
+                    </a>
+                    {% endif %}
+                    
+                    {% if has_permission('manage_users') %}
+                    <a href="{{ url_for('users_list') }}" class="btn btn-secondary">
+                        👥 Manage Users
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-col">
+            <div class="card">
+                <div class="card-header">
+                    <h3>📌 My Permissions</h3>
+                </div>
+                <div>
+                    <p><strong>Role:</strong> <span class="role-{{ session.role.lower().replace('_', '-') }}">{{ session.role }}</span></p>
+                    <p><strong>Description:</strong> {{ user_roles[session.role].description }}</p>
+                    <div class="mt-3">
+                        <p><strong>Allowed Actions:</strong></p>
+                        <ul style="padding-left: 20px; color: #7f8c8d;">
+                            {% if has_permission('create_worker') %}<li>Create new workers</li>{% endif %}
+                            {% if has_permission('edit_all_workers') %}<li>Edit all workers</li>{% endif %}
+                            {% if has_permission('edit_own_worker') %}<li>Edit own workers</li>{% endif %}
+                            {% if has_permission('view_all_workers') %}<li>View all workers</li>{% endif %}
+                            {% if has_permission('view_assigned_only') %}<li>View assigned workers only</li>{% endif %}
+                            {% if has_permission('manage_users') %}<li>Manage users</li>{% endif %}
+                            {% if has_permission('view_audit_log') %}<li>View audit logs</li>{% endif %}
+                            {% if has_permission('export_reports') %}<li>Export reports</li>{% endif %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="form-row">
+    <div class="form-col">
+        <div class="card">
+            <div class="card-header">
+                <h3>👥 Recent Workers</h3>
+                <a href="{{ url_for('workers_list') }}" class="btn btn-sm btn-primary">View All</a>
+            </div>
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Passport</th>
+                            <th>Years</th>
+                            <th>Ticket</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for worker in recent_workers %}
+                        <tr>
+                            <td>{{ worker.name }}</td>
+                            <td><strong>{{ worker.passport_no }}</strong></td>
+                            <td>{{ worker.years }} years</td>
+                            <td>
+                                {% if worker.ticket == "Two-way Free Ticket" %}
+                                    <span class="badge badge-success">2-Way</span>
+                                {% elif worker.ticket == "One-way Free Ticket" %}
+                                    <span class="badge badge-warning">1-Way</span>
+                                {% else %}
+                                    <span class="badge badge-info">Not Eligible</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('worker_detail', worker_id=worker.worker_id) }}" 
+                                   class="btn btn-sm btn-primary">View</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">No workers found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="form-col">
+        <div class="card">
+            <div class="card-header">
+                <h3>📝 Recent Activities</h3>
+            </div>
+            <div style="max-height: 300px; overflow-y: auto;">
+                {% for activity in user_activities %}
+                <div style="padding: 10px; border-bottom: 1px solid #eee;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="font-weight: 500; color: #2c3e50;">{{ activity.activity_type }}</span>
+                        <span style="font-size: 12px; color: #95a5a6;">{{ activity.created_at[:19] }}</span>
+                    </div>
+                    <div style="font-size: 13px; color: #7f8c8d; margin-top: 3px;">
+                        {{ activity.description }}
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center text-muted" style="padding: 20px;">
+                    No activities found
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>ℹ️ System Information</h3>
+    </div>
+    <div class="form-row">
+        <div class="form-col">
+            <h4 style="color: #2c3e50; margin-bottom: 10px;">📅 Ticket Eligibility Rules</h4>
+            <ul style="color: #7f8c8d; padding-left: 20px;">
+                <li>✅ <strong>3+ years:</strong> 1-way free ticket</li>
+                <li>✅ <strong>5+ years:</strong> 2-way free ticket</li>
+                <li>⏳ <strong>Less than 3 years:</strong> Not eligible</li>
+            </ul>
+        </div>
+        <div class="form-col">
+            <h4 style="color: #2c3e50; margin-bottom: 10px;">🔐 Important Notes</h4>
+            <ul style="color: #7f8c8d; padding-left: 20px;">
+                <li>📝 Service resets when worker leaves country</li>
+                <li>🔁 Re-entry creates new service period</li>
+                <li>📊 Track eligibility with countdown timer</li>
+                <li>📁 Export all data to Excel</li>
+                <li>📋 Activity logs track all user actions</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

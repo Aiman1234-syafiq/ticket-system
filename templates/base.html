@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AirTicket System{% endblock %}</title>
+    
+    <!-- CSRF Protection Token -->
+    <meta name="csrf-token" content="{{ session.get('_csrf_token', '') }}">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; color: #333; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        .header { background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); color: white; padding: 15px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 24px; font-weight: bold; color: #ecf0f1; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { font-size: 28px; }
+        .nav { display: flex; gap: 15px; }
+        .nav a { color: #bdc3c7; text-decoration: none; padding: 8px 12px; border-radius: 4px; transition: all 0.3s; }
+        .nav a:hover { color: white; background: rgba(255,255,255,0.1); }
+        .nav a.active { color: white; background: rgba(255,255,255,0.2); }
+        .user-info { display: flex; align-items: center; gap: 15px; color: #95a5a6; font-size: 14px; }
+        .user-badge { background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 3px; font-weight: bold; }
+        .logout-btn { color: #e74c3c; }
+        
+        /* Content */
+        .content { margin-top: 20px; }
+        
+        /* Cards */
+        .card { background: white; border-radius: 8px; padding: 25px; margin-bottom: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #eaeaea; }
+        .card-header { border-bottom: 2px solid #f0f0f0; padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .card-header h2 { color: #2c3e50; font-size: 22px; }
+        .card-header h3 { color: #2c3e50; font-size: 18px; }
+        
+        /* Buttons */
+        .btn { display: inline-block; padding: 10px 20px; border-radius: 5px; text-decoration: none; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s; }
+        .btn-sm { padding: 6px 12px; font-size: 13px; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-success:hover { background: #219653; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-warning:hover { background: #d68910; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-info { background: #17a2b8; color: white; }
+        .btn-info:hover { background: #138496; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-secondary:hover { background: #7f8c8d; }
+        
+        /* Tables */
+        .table-container { overflow-x: auto; border-radius: 6px; border: 1px solid #eaeaea; }
+        .table { width: 100%; border-collapse: collapse; background: white; }
+        .table th { background: #34495e; color: white; padding: 14px; text-align: left; font-weight: 500; }
+        .table td { padding: 12px; border-bottom: 1px solid #eee; }
+        .table tr:hover { background: #f8f9fa; }
+        .table tr:last-child td { border-bottom: none; }
+        
+        /* Forms */
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; color: #2c3e50; font-weight: 500; font-size: 14px; }
+        .form-control { width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; transition: border 0.3s; }
+        .form-control:focus { outline: none; border-color: #3498db; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1); }
+        .form-control[readonly] { background: #f8f9fa; }
+        .form-row { display: flex; gap: 20px; }
+        .form-col { flex: 1; }
+        
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .stat-card { background: white; padding: 25px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #eaeaea; transition: transform 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-value { font-size: 36px; font-weight: bold; color: #2c3e50; margin-bottom: 5px; }
+        .stat-label { color: #7f8c8d; font-size: 14px; }
+        .stat-icon { font-size: 40px; margin-bottom: 15px; opacity: 0.7; }
+        
+        /* Badges */
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-admin { background: #e74c3c; color: white; }
+        .badge-hr { background: #3498db; color: white; }
+        .badge-viewer { background: #2ecc71; color: white; }
+        .badge-guest { background: #95a5a6; color: white; }
+        .badge-success { background: #27ae60; color: white; }
+        .badge-warning { background: #f39c12; color: white; }
+        .badge-danger { background: #e74c3c; color: white; }
+        .badge-info { background: #17a2b8; color: white; }
+        
+        /* Alerts */
+        .alert { padding: 15px; border-radius: 5px; margin-bottom: 20px; border-left: 4px solid; }
+        .alert-success { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .alert-danger { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        .alert-warning { background: #fff3cd; color: #856404; border-color: #ffeaa7; }
+        .alert-info { background: #d1ecf1; color: #0c5460; border-color: #bee5eb; }
+        
+        /* Tabs */
+        .tabs { display: flex; border-bottom: 2px solid #eaeaea; margin-bottom: 20px; }
+        .tab { padding: 12px 20px; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.3s; }
+        .tab:hover { background: #f8f9fa; }
+        .tab.active { border-bottom-color: #3498db; color: #3498db; font-weight: 500; }
+        
+        /* Footer */
+        .footer { margin-top: 40px; text-align: center; color: #95a5a6; font-size: 12px; padding: 20px; border-top: 1px solid #eee; }
+        
+        /* Utilities */
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .text-muted { color: #95a5a6; }
+        .mb-3 { margin-bottom: 15px; }
+        .mb-4 { margin-bottom: 20px; }
+        .mt-3 { margin-top: 15px; }
+        .mt-4 { margin-top: 20px; }
+        .d-flex { display: flex; }
+        .justify-between { justify-content: space-between; }
+        .align-center { align-items: center; }
+        .gap-2 { gap: 10px; }
+        .gap-3 { gap: 15px; }
+        
+        /* Role-specific colors */
+        .role-super-admin { color: #9b59b6; }
+        .role-admin { color: #e74c3c; }
+        .role-hr-manager { color: #3498db; }
+        .role-hr-staff { color: #2980b9; }
+        .role-dept-head { color: #f39c12; }
+        .role-viewer { color: #2ecc71; }
+        .role-guest { color: #95a5a6; }
+        
+        /* Mobile Navigation Toggle */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        /* Notification Badge */
+        .nav-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            font-size: 10px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Impersonation Indicator */
+        .impersonation-banner {
+            background: linear-gradient(45deg, #f39c12, #e74c3c);
+            color: white;
+            padding: 8px 15px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        /* CSRF Token Input */
+        .csrf-token {
+            display: none;
+        }
+        
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            display: none;
+        }
+        
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .nav {
+                display: none;
+                flex-direction: column;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background: #2c3e50;
+                padding: 15px;
+                box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+                z-index: 1000;
+            }
+            
+            .nav.active {
+                display: flex;
+            }
+            
+            .header-content {
+                flex-wrap: wrap;
+            }
+            
+            .user-info {
+                margin-top: 10px;
+                width: 100%;
+                justify-content: flex-end;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .table-container {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader"></div>
+    </div>
+    
+    <!-- Impersonation Banner -->
+    {% if session.get('is_impersonating') %}
+    <div class="impersonation-banner">
+        ⚡ IMPERSONATING: {{ session.get('username') }} 
+        <a href="{{ url_for('stop_impersonate') }}" style="color: white; margin-left: 15px; text-decoration: underline;">
+            🔄 Stop Impersonating
+        </a>
+    </div>
+    {% endif %}
+    
+    <!-- Header -->
+    <div class="header">
+        <div class="container header-content">
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()">☰</button>
+            
+            <div class="logo">
+                <span class="logo-icon">✈️</span>
+                <span>AirTicket Tracker</span>
+            </div>
+            
+            <div class="nav" id="mainNav">
+                <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}class="active"{% endif %}>Dashboard</a>
+                <a href="{{ url_for('workers_list') }}" {% if request.endpoint == 'workers_list' %}class="active"{% endif %}>Workers</a>
+                
+                {% if has_permission(permission_type='create_worker') %}
+                <a href="{{ url_for('worker_new') }}" {% if request.endpoint == 'worker_new' %}class="active"{% endif %}>Add Worker</a>
+                {% endif %}
+                
+                <a href="{{ url_for('reports') }}" {% if request.endpoint == 'reports' %}class="active"{% endif %}>Reports</a>
+                
+                {% if has_permission(permission_type='manage_users') %}
+                <a href="{{ url_for('users_list') }}" {% if request.endpoint == 'users_list' %}class="active"{% endif %}>Users</a>
+                {% endif %}
+                
+                {% if has_permission(permission_type='view_audit_log') %}
+                <a href="{{ url_for('audit_log') }}" {% if request.endpoint == 'audit_log' %}class="active"{% endif %}>Audit Log</a>
+                {% endif %}
+                
+                <!-- Fixed: System link for ADMIN only -->
+                {% if session.get('role') in ['SUPER_ADMIN', 'ADMIN'] %}
+                <a href="{{ url_for('system_stats') }}" {% if request.endpoint == 'system_stats' %}class="active"{% endif %}>System</a>
+                {% endif %}
+                
+                <!-- Deleted Workers for ADMIN -->
+                {% if session.get('role') in ['SUPER_ADMIN', 'ADMIN'] %}
+                <a href="{{ url_for('deleted_workers') }}" {% if request.endpoint == 'deleted_workers' %}class="active"{% endif %}>
+                    🗑 Deleted
+                    {% if deleted_count and deleted_count > 0 %}
+                    <span class="nav-badge">{{ deleted_count }}</span>
+                    {% endif %}
+                </a>
+                {% endif %}
+                
+                <!-- Super Admin Panel -->
+                {% if session.get('role') == 'SUPER_ADMIN' %}
+                <a href="{{ url_for('admin_panel') }}" {% if request.endpoint == 'admin_panel' %}class="active"{% endif %}>👑 Admin</a>
+                {% endif %}
+            </div>
+            
+            <div class="user-info">
+                <div class="user-badge role-{{ session.get('role', 'guest').lower().replace('_', '-') }}">
+                    {{ session.get('full_name', 'Guest') }} ({{ session.get('role', 'GUEST') }})
+                </div>
+                <a href="{{ url_for('user_profile') }}" class="text-muted">Profile</a>
+                <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Content -->
+    <div class="container">
+        <div class="content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </div>
+        
+        <div class="footer">
+            © {% if current_date %}{{ current_date.year }}{% else %}2024{% endif %} AirTicket Tracking System | 
+            Version 2.0 | Role-Based Access Control | 
+            Logged in as: {{ session.get('username', 'Guest') }}
+        </div>
+    </div>
+    
+    <!-- JavaScript Functions -->
+    <script>
+        // ==================== CORE FUNCTIONS ====================
+        
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const nav = document.getElementById('mainNav');
+            nav.classList.toggle('active');
+        }
+        
+        // Auto-inject CSRF token to all forms
+        function injectCSRFToken() {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+            if (!csrfToken) return;
+            
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                if (!form.querySelector('input[name="csrf_token"]')) {
+                    const csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = 'csrf_token';
+                    csrfInput.value = csrfToken;
+                    csrfInput.className = 'csrf-token';
+                    form.appendChild(csrfInput);
+                }
+            });
+        }
+        
+        // Loading overlay control
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+        
+        // Auto-hide alerts
+        function autoHideAlerts() {
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    alert.style.transition = 'opacity 0.5s';
+                    alert.style.opacity = '0';
+                    setTimeout(() => alert.remove(), 500);
+                });
+            }, 5000);
+        }
+        
+        // Confirm before critical actions
+        function setupConfirmActions() {
+            const confirmElements = document.querySelectorAll('[data-confirm]');
+            confirmElements.forEach(element => {
+                element.addEventListener('click', function(e) {
+                    if (!confirm(this.getAttribute('data-confirm') || 'Are you sure?')) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                });
+            });
+        }
+        
+        // Form validation helper
+        function validateForm(formId) {
+            const form = document.getElementById(formId);
+            if (!form) return true;
+            
+            let isValid = true;
+            const requiredFields = form.querySelectorAll('[required]');
+            
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    field.style.borderColor = '#e74c3c';
+                    isValid = false;
+                    
+                    // Remove error on input
+                    field.addEventListener('input', function() {
+                        this.style.borderColor = '';
+                    });
+                }
+            });
+            
+            return isValid;
+        }
+        
+        // Bulk selection
+        function toggleSelectAll(checkbox) {
+            const checkboxes = document.querySelectorAll('.select-item');
+            checkboxes.forEach(cb => {
+                cb.checked = checkbox.checked;
+            });
+        }
+        
+        // Get selected IDs from checkboxes
+        function getSelectedIds(checkboxClass = 'select-item') {
+            const checkboxes = document.querySelectorAll(`.${checkboxClass}:checked`);
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+        
+        // Copy to clipboard
+        function copyToClipboard(text, showAlert = true) {
+            navigator.clipboard.writeText(text).then(() => {
+                if (showAlert) {
+                    alert('Copied to clipboard!');
+                }
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+            });
+        }
+        
+        // Format date
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+        
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type}`;
+            notification.textContent = message;
+            notification.style.position = 'fixed';
+            notification.style.top = '20px';
+            notification.style.right = '20px';
+            notification.style.zIndex = '9999';
+            notification.style.maxWidth = '300px';
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 500);
+            }, 3000);
+        }
+        
+        // Toggle password visibility
+        function togglePasswordVisibility(inputId) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+            } else {
+                input.type = 'password';
+            }
+        }
+        
+        // Live search
+        function setupLiveSearch(inputId, tableId) {
+            const input = document.getElementById(inputId);
+            const table = document.getElementById(tableId);
+            
+            if (!input || !table) return;
+            
+            input.addEventListener('keyup', function() {
+                const filter = this.value.toLowerCase();
+                const rows = table.querySelectorAll('tbody tr');
+                
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(filter) ? '' : 'none';
+                });
+            });
+        }
+        
+        // Export to CSV/Excel
+        function exportTableToCSV(tableId, filename = 'export.csv') {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            
+            let csv = [];
+            const rows = table.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                const rowData = [];
+                const cols = row.querySelectorAll('td, th');
+                
+                cols.forEach(col => {
+                    let text = col.textContent.trim();
+                    // Escape quotes
+                    text = text.replace(/"/g, '""');
+                    // Wrap in quotes if contains comma
+                    if (text.includes(',')) {
+                        text = `"${text}"`;
+                    }
+                    rowData.push(text);
+                });
+                
+                csv.push(rowData.join(','));
+            });
+            
+            const csvContent = csv.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            
+            a.href = url;
+            a.download = filename;
+            a.click();
+            
+            URL.revokeObjectURL(url);
+        }
+        
+        // Pagination helper
+        function goToPage(page) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', page);
+            window.location.href = url.toString();
+        }
+        
+        // Auto-submit form on filter change
+        function autoSubmitForm(formId) {
+            const form = document.getElementById(formId);
+            if (!form) return;
+            
+            const inputs = form.querySelectorAll('select, input[type="text"], input[type="date"]');
+            inputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    form.submit();
+                });
+            });
+        }
+        
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize all functions
+            injectCSRFToken();
+            autoHideAlerts();
+            setupConfirmActions();
+            
+            // Close mobile menu when clicking outside
+            document.addEventListener('click', function(event) {
+                const nav = document.getElementById('mainNav');
+                const menuBtn = document.querySelector('.mobile-menu-btn');
+                
+                if (nav && nav.classList.contains('active') && 
+                    !nav.contains(event.target) && 
+                    !menuBtn.contains(event.target)) {
+                    nav.classList.remove('active');
+                }
+            });
+            
+            // Show loading on form submission
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('submit', function() {
+                    showLoading();
+                });
+            });
+            
+            // Super Admin console greeting
+            {% if session.get('role') == 'SUPER_ADMIN' %}
+            console.log('%c⚡ SUPER ADMIN MODE ACTIVE ⚡', 
+                'background: linear-gradient(45deg, #9b59b6, #e74c3c); color: white; font-size: 16px; padding: 10px; border-radius: 5px;');
+            console.log('%cUser: {{ session.get("username") }}', 'color: #9b59b6; font-weight: bold;');
+            console.log('%cFull Access Granted', 'color: #27ae60;');
+            {% endif %}
+        });
+        
+        // ==================== UTILITY FUNCTIONS ====================
+        
+        // Debounce function for search
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+        
+        // Generate random password
+        function generatePassword(length = 12) {
+            const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+            let password = "";
+            for (let i = 0; i < length; i++) {
+                password += charset.charAt(Math.floor(Math.random() * charset.length));
+            }
+            return password;
+        }
+        
+        // Calculate days between dates
+        function daysBetween(date1, date2) {
+            const d1 = new Date(date1);
+            const d2 = new Date(date2);
+            const diffTime = Math.abs(d2 - d1);
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+        
+        // Format number with commas
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+        
+        // Redirect with delay
+        function redirectWithDelay(url, delay = 2000) {
+            showLoading();
+            setTimeout(() => {
+                window.location.href = url;
+            }, delay);
+        }
+        
+        // Check if element is in viewport
+        function isInViewport(element) {
+            const rect = element.getBoundingClientRect();
+            return (
+                rect.top >= 0 &&
+                rect.left >= 0 &&
+                rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+                rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+            );
+        }
+        
+        // Make table rows sortable
+        function makeTableSortable(tableId) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            
+            const headers = table.querySelectorAll('th[data-sort]');
+            headers.forEach(header => {
+                header.style.cursor = 'pointer';
+                header.addEventListener('click', function() {
+                    const column = this.getAttribute('data-sort');
+                    const isAsc = !this.classList.contains('asc');
+                    
+                    // Reset all headers
+                    headers.forEach(h => {
+                        h.classList.remove('asc', 'desc');
+                    });
+                    
+                    // Set current header
+                    this.classList.toggle('asc', isAsc);
+                    this.classList.toggle('desc', !isAsc);
+                    
+                    // Sort table
+                    sortTable(tableId, column, isAsc);
+                });
+            });
+        }
+        
+        function sortTable(tableId, column, ascending) {
+            const table = document.getElementById(tableId);
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            rows.sort((a, b) => {
+                const aVal = a.querySelector(`td:nth-child(${column})`).textContent;
+                const bVal = b.querySelector(`td:nth-child(${column})`).textContent;
+                
+                if (isNaN(aVal) || isNaN(bVal)) {
+                    return ascending ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                } else {
+                    return ascending ? aVal - bVal : bVal - aVal;
+                }
+            });
+            
+            // Reappend rows
+            rows.forEach(row => tbody.appendChild(row));
+        }
+    </script>
+</body>
+</html>

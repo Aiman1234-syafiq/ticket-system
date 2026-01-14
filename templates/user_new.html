@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Add New User - AirTicket System{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2>👤 Add New User</h2>
+        </div>
+        
+        <form method="POST" action="{{ url_for('user_create') }}">
+            <div class="form-row">
+                <div class="form-col">
+                    <label class="form-label">Username *</label>
+                    <input type="text" name="username" class="form-control" required 
+                           placeholder="Enter username">
+                </div>
+                
+                <div class="form-col">
+                    <label class="form-label">Role *</label>
+                    <select name="role" class="form-control" required>
+                        <option value="">Select role</option>
+                        {% for role_key, role_info in user_roles.items() %}
+                        <option value="{{ role_key }}">{{ role_info.name }} ({{ role_key }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-col">
+                    <label class="form-label">Password *</label>
+                    <input type="password" name="password" class="form-control" required 
+                           placeholder="Enter password">
+                </div>
+                
+                <div class="form-col">
+                    <label class="form-label">Confirm Password *</label>
+                    <input type="password" name="confirm_password" class="form-control" required 
+                           placeholder="Confirm password">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-col">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" name="full_name" class="form-control" 
+                           placeholder="Enter full name">
+                </div>
+                
+                <div class="form-col">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" 
+                           placeholder="Enter email address">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-col">
+                    <label class="form-label">Department</label>
+                    <input type="text" name="department" class="form-control" 
+                           placeholder="Enter department">
+                </div>
+                
+                <div class="form-col">
+                    <label class="form-label">Employee ID</label>
+                    <input type="text" name="employee_id" class="form-control" 
+                           placeholder="Enter employee ID">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-col">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" name="phone" class="form-control" 
+                           placeholder="Enter phone number">
+                </div>
+            </div>
+            
+            <div class="form-group" style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="submit" class="btn btn-success">Create User</button>
+                <a href="{{ url_for('users_list') }}" class="btn btn-warning">Cancel</a>
+            </div>
+        </form>
+    </div>
+    
+    <div class="card" style="margin-top: 20px;">
+        <div class="card-header">
+            <h3>ℹ️ Important Notes</h3>
+        </div>
+        <div style="color: #7f8c8d; padding: 15px;">
+            <p>✅ <strong>Username</strong> must be unique and cannot be changed later.</p>
+            <p>🔐 <strong>Password</strong> should be strong and secure.</p>
+            <p>👥 <strong>Role</strong> determines what the user can see and do in the system.</p>
+            <p>📧 <strong>Email</strong> is optional but recommended for notifications.</p>
+            <p>🏢 <strong>Department</strong> affects which workers the user can access (for DEPARTMENT_HEAD role).</p>
+            
+            <div style="margin-top: 15px; padding: 10px; background: #fff3cd; border-radius: 5px;">
+                <strong>⚠️ Security Alert:</strong>
+                <p style="margin: 5px 0 0 0; font-size: 13px;">
+                    Only create users with the minimum necessary permissions. 
+                    Never share admin credentials with regular users.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

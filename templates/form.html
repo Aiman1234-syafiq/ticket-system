@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mb-3">New Ticket Status</h4>
+
+<div class="card shadow-sm p-4">
+  <form method="post" action="{{ url_for('calculate') }}" class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Name</label>
+      <input name="name" class="form-control" required>
+      <div class="form-text">Example: AZHAR BIN ...</div>
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label">Passport No</label>
+      <input name="passport_no" class="form-control" required>
+      <div class="form-text">Passport must be unique. (Sistem akan prevent duplicate)</div>
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label">Entry Date (IN)</label>
+      <input type="date" name="entry_date" class="form-control" required>
+      <div class="form-text">Years of service calculated automatically.</div>
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label">Permit Duration</label>
+      <input name="permit_duration" class="form-control" placeholder="e.g. 2 years / 24 months" required>
+      <div class="form-text">Example: 2 years</div>
+    </div>
+
+    <div class="col-12 d-flex gap-2">
+      <button class="btn btn-dark" type="submit">Calculate + Save</button>
+      <a class="btn btn-outline-dark" href="{{ url_for('dashboard') }}">Back</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

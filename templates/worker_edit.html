@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Edit Worker{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>✏️ Edit Worker</h2>
+    </div>
+
+    <form method="POST" action="{{ url_for('worker_update', worker_id=worker.worker_id) }}">
+        <div class="grid-2">
+
+            <div>
+                <label>Name *</label>
+                <input type="text" name="name" class="form-control"
+                       value="{{ worker.name }}" required>
+            </div>
+
+            <div>
+                <label>Passport No *</label>
+                <input type="text" name="passport_no" class="form-control"
+                       value="{{ worker.passport_no }}" required>
+            </div>
+
+            <div>
+                <label>Nationality</label>
+                <input type="text" name="nationality" class="form-control"
+                       value="{{ worker.nationality }}">
+            </div>
+
+            <div>
+                <label>Department</label>
+                <select name="department" class="form-control">
+                    <option value="">-- Select --</option>
+                    {% for d in departments %}
+                        <option value="{{ d }}"
+                        {% if worker.department == d %}selected{% endif %}>
+                            {{ d }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label>Position</label>
+                <input type="text" name="position" class="form-control"
+                       value="{{ worker.position }}">
+            </div>
+
+            <div>
+                <label>Salary Grade</label>
+                <input type="text" name="salary_grade" class="form-control"
+                       value="{{ worker.salary_grade }}">
+            </div>
+
+            <div>
+                <label>Status</label>
+                <select name="status" class="form-control">
+                    <option value="ACTIVE" {% if worker.status=='ACTIVE' %}selected{% endif %}>ACTIVE</option>
+                    <option value="INACTIVE" {% if worker.status=='INACTIVE' %}selected{% endif %}>INACTIVE</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Assigned To</label>
+                <select name="assigned_to" class="form-control">
+                    <option value="">-- Unassigned --</option>
+                    {% for u in users %}
+                        <option value="{{ u.user_id }}"
+                        {% if worker.assigned_to == u.user_id %}selected{% endif %}>
+                            {{ u.username }} ({{ u.role }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+        </div>
+
+        <div style="margin-top:20px;">
+            <button class="btn btn-success">💾 Save Changes</button>
+            <a href="{{ url_for('worker_detail', worker_id=worker.worker_id) }}"
+               class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<style>
+.grid-2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+}
+</style>
+{% endblock %}

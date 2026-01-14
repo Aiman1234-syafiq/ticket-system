@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - AirTicket System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>📊 Report Generator</h2>
+    </div>
+    
+    <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 30px;">
+        <div style="flex: 1; min-width: 300px;">
+            <h3 style="color: #2c3e50; margin-bottom: 15px;">🔍 Report Type</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="{{ url_for('reports', type='active') }}" 
+                   class="btn {% if report_type == 'active' %}btn-success{% else %}btn-primary{% endif %}">
+                    Active Workers
+                </a>
+                <a href="{{ url_for('reports', type='overseas') }}" 
+                   class="btn {% if report_type == 'overseas' %}btn-success{% else %}btn-primary{% endif %}">
+                    Overseas Workers
+                </a>
+                <a href="{{ url_for('reports', type='tickets') }}" 
+                   class="btn {% if report_type == 'tickets' %}btn-success{% else %}btn-primary{% endif %}">
+                    Ticket Status
+                </a>
+                <a href="{{ url_for('reports', type='periods') }}" 
+                   class="btn {% if report_type == 'periods' %}btn-success{% else %}btn-primary{% endif %}">
+                    All Periods
+                </a>
+            </div>
+        </div>
+        
+        <div style="flex: 1; min-width: 300px;">
+            <h3 style="color: #2c3e50; margin-bottom: 15px;">📅 Date Range (for Periods)</h3>
+            <form method="GET" action="{{ url_for('reports') }}">
+                <input type="hidden" name="type" value="{{ report_type }}">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label class="form-label">From Date</label>
+                        <input type="date" name="from" value="{{ date_from }}" class="form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">To Date</label>
+                        <input type="date" name="to" value="{{ date_to }}" class="form-control">
+                    </div>
+                </div>
+                <div style="margin-top: 15px; display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-primary">Apply Filter</button>
+                    <a href="{{ url_for('reports', type=report_type) }}" class="btn btn-warning">Clear Dates</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Export Button - FIXED VERSION -->
+    <div style="text-align: right; margin-bottom: 20px;">
+        {% set export_url = url_for('report_export_excel', type=report_type) %}
+        
+        {% if date_from %}
+            {% set export_url = export_url ~ '?from=' ~ date_from if '?' not in export_url else export_url ~ '&from=' ~ date_from %}
+        {% endif %}
+        
+        {% if date_to %}
+            {% set export_url = export_url ~ ('?' if '?' not in export_url else '&') ~ 'to=' ~ date_to %}
+        {% endif %}
+        
+        <a href="{{ export_url }}" 
+           class="btn btn-success" style="padding: 10px 20px;">
+            📥 Export to Excel
+        </a>
+    </div>
+    
+    <!-- Report Table -->
+    <div style="overflow-x: auto; max-height: 500px; overflow-y: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    {% for header in headers %}
+                    <th>{{ header }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    {% for cell in row %}
+                    <td>
+                        {% if loop.index0 == 4 and report_type == 'tickets' %}
+                            {% if cell == "Two-way Free Ticket" %}
+                                <span style="color: #27ae60; font-weight: bold;">2-Way</span>
+                            {% elif cell == "One-way Free Ticket" %}
+                                <span style="color: #f39c12; font-weight: bold;">1-Way</span>
+                            {% else %}
+                                <span style="color: #95a5a6;">Not Eligible</span>
+                            {% endif %}
+                        {% elif loop.index0 == 5 and report_type == 'tickets' %}
+                            {% if cell == "Eligible ✅" %}
+                                <span style="color: #27ae60;">{{ cell }}</span>
+                            {% else %}
+                                <span style="color: #f39c12;">{{ cell }}</span>
+                            {% endif %}
+                        {% else %}
+                            {{ cell }}
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="{{ headers|length }}" style="text-align: center; padding: 40px; color: #7f8c8d;">
+                        No data found for this report.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if rows %}
+    <div style="margin-top: 15px; color: #7f8c8d; font-size: 12px; display: flex; justify-content: space-between;">
+        <div>
+            Showing {{ rows|length }} record(s)
+        </div>
+        <div>
+            <!-- FIX: Ganti date.today() dengan tanggal sekarang -->
+            Generated: {{ now().strftime('%Y-%m-%d') if now is defined else '' }}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Report Descriptions -->
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3>ℹ️ Report Types Explained</h3>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+        <div>
+            <h4 style="color: #2c3e50;">Active Workers</h4>
+            <p style="color: #7f8c8d; font-size: 14px;">
+                Shows all workers currently in the country with their service years and ticket eligibility.
+            </p>
+        </div>
+        <div>
+            <h4 style="color: #2c3e50;">Overseas Workers</h4>
+            <p style="color: #7f8c8d; font-size: 14px;">
+                Workers who have left the country and their last exit details.
+            </p>
+        </div>
+        <div>
+            <h4 style="color: #2c3e50;">Ticket Status</h4>
+            <p style="color: #7f8c8d; font-size: 14px;">
+                Detailed countdown to ticket eligibility for all active workers.
+            </p>
+        </div>
+        <div>
+            <h4 style="color: #2c3e50;">All Periods</h4>
+            <p style="color: #7f8c8d; font-size: 14px;">
+                Complete history of all service periods across all workers.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

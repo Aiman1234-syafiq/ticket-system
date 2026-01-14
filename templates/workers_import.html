@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4><i class="fas fa-file-import"></i> Bulk Import Workers</h4>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-info text-white">
+                            <h5>Import Instructions</h5>
+                        </div>
+                        <div class="card-body">
+                            <h6>Required Fields:</h6>
+                            <ul>
+                                <li><strong>name</strong> - Worker's full name</li>
+                                <li><strong>passport_no</strong> - Passport number (must be unique)</li>
+                                <li><strong>entry_date</strong> - Format: YYYY-MM-DD</li>
+                                <li><strong>department</strong> - Department name</li>
+                            </ul>
+                            
+                            <h6>Optional Fields:</h6>
+                            <ul>
+                                <li><strong>nationality</strong> - Nationality</li>
+                                <li><strong>position</strong> - Job position</li>
+                                <li><strong>salary_grade</strong> - Salary grade</li>
+                                <li><strong>status</strong> - ACTIVE/INACTIVE (default: ACTIVE)</li>
+                                <li><strong>permit_duration</strong> - e.g., "2 Years" (default: "2 Years")</li>
+                                <li><strong>entry_reason</strong> - e.g., "New Hire" (default: "New Hire")</li>
+                            </ul>
+                            
+                            <div class="alert alert-warning mt-3">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <strong>Important:</strong> Passport numbers must be unique. 
+                                Duplicate passports will be rejected.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5>Upload File</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="importForm" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <label for="file" class="form-label">Select File</label>
+                                    <input type="file" class="form-control" id="file" name="file" 
+                                           accept=".xlsx,.xls,.csv" required>
+                                    <div class="form-text">
+                                        Supported formats: Excel (.xlsx, .xls), CSV (.csv)
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">File Format</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="format" 
+                                               id="format_excel" value="excel" checked>
+                                        <label class="form-check-label" for="format_excel">
+                                            Excel (first row should contain headers)
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="format" 
+                                               id="format_csv" value="csv">
+                                        <label class="form-check-label" for="format_csv">
+                                            CSV (comma separated, with headers)
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-primary" id="importBtn">
+                                        <i class="fas fa-upload"></i> Start Import
+                                    </button>
+                                    <a href="{{ url_for('workers_list') }}" class="btn btn-secondary">
+                                        <i class="fas fa-arrow-left"></i> Back to Workers
+                                    </a>
+                                </div>
+                            </form>
+                            
+                            <div id="progress" class="mt-4" style="display: none;">
+                                <div class="progress">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                         role="progressbar" style="width: 0%"></div>
+                                </div>
+                                <div class="mt-2 text-center" id="progressText">
+                                    Processing...
+                                </div>
+                            </div>
+                            
+                            <div id="results" class="mt-4" style="display: none;">
+                                <!-- Results will be displayed here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h5>Download Template</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <p>Download our template file to ensure correct formatting:</p>
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('download_template', format='excel') }}" 
+                                   class="btn btn-outline-success">
+                                    <i class="fas fa-file-excel"></i> Excel Template
+                                </a>
+                                <a href="{{ url_for('download_template', format='csv') }}" 
+                                   class="btn btn-outline-info">
+                                    <i class="fas fa-file-csv"></i> CSV Template
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('importForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData();
+        formData.append('file', document.getElementById('file').files[0]);
+        
+        const importBtn = document.getElementById('importBtn');
+        const progress = document.getElementById('progress');
+        const results = document.getElementById('results');
+        
+        // Show progress
+        importBtn.disabled = true;
+        importBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        progress.style.display = 'block';
+        results.style.display = 'none';
+        
+        // Update progress bar
+        const progressBar = progress.querySelector('.progress-bar');
+        progressBar.style.width = '30%';
+        
+        try {
+            const response = await fetch('/workers/import', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            // Update progress bar
+            progressBar.style.width = '100%';
+            progressBar.classList.remove('progress-bar-animated');
+            
+            // Show results
+            results.style.display = 'block';
+            
+            if (data.success) {
+                results.innerHTML = `
+                    <div class="alert alert-success">
+                        <h5><i class="fas fa-check-circle"></i> Import Completed</h5>
+                        <p>${data.message}</p>
+                        <hr>
+                        <p><strong>Successfully imported:</strong> ${data.success_count} workers</p>
+                        <p><strong>Failed:</strong> ${data.error_count} records</p>
+                    </div>
+                `;
+                
+                if (data.error_count > 0) {
+                    results.innerHTML += `
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-exclamation-triangle"></i> Errors:</h6>
+                            <ul class="mb-0">
+                                ${data.errors.map(error => `<li>${error}</li>`).join('')}
+                            </ul>
+                            ${data.errors.length < data.error_count ? 
+                                `<p class="mt-2"><em>... and ${data.error_count - data.errors.length} more errors</em></p>` : ''}
+                        </div>
+                    `;
+                }
+                
+                // Refresh page after 5 seconds if successful
+                setTimeout(() => {
+                    window.location.href = '/workers';
+                }, 5000);
+                
+            } else {
+                results.innerHTML = `
+                    <div class="alert alert-danger">
+                        <h5><i class="fas fa-times-circle"></i> Import Failed</h5>
+                        <p>${data.message}</p>
+                    </div>
+                `;
+            }
+            
+        } catch (error) {
+            results.innerHTML = `
+                <div class="alert alert-danger">
+                    <h5><i class="fas fa-times-circle"></i> Error</h5>
+                    <p>An unexpected error occurred: ${error.message}</p>
+                </div>
+            `;
+            results.style.display = 'block';
+        } finally {
+            importBtn.disabled = false;
+            importBtn.innerHTML = '<i class="fas fa-upload"></i> Start Import';
+        }
+    });
+</script>
+{% endblock %}

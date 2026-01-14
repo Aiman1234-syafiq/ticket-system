@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mb-3">Result</h4>
+
+<div class="card shadow-sm p-4">
+  <div class="row g-3">
+    <div class="col-md-6"><div class="text-muted">Name</div><div class="fw-semibold">{{ name }}</div></div>
+    <div class="col-md-6"><div class="text-muted">Passport No</div><div class="fw-semibold">{{ passport_no }}</div></div>
+    <div class="col-md-6"><div class="text-muted">Entry Date</div><div class="fw-semibold">{{ entry_date }}</div></div>
+    <div class="col-md-6"><div class="text-muted">Permit Duration</div><div class="fw-semibold">{{ permit_duration }}</div></div>
+    <div class="col-md-6"><div class="text-muted">Years of Service</div><div class="fw-semibold">{{ years }}</div></div>
+
+    <div class="col-md-6">
+      <div class="text-muted">Ticket Type</div>
+      {% if "Two-way" in ticket %}
+        <span class="badge bg-success">{{ ticket }}</span>
+      {% elif "One-way" in ticket %}
+        <span class="badge bg-warning text-dark">{{ ticket }}</span>
+      {% else %}
+        <span class="badge bg-danger">{{ ticket }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <hr>
+  <div class="d-flex gap-2">
+    <a class="btn btn-dark" href="{{ url_for('print_view', worker_id=worker_id) }}">Print Preview</a>
+    <a class="btn btn-outline-dark" href="{{ url_for('new_worker') }}">New</a>
+    <a class="btn btn-outline-dark" href="{{ url_for('list_records') }}">Records</a>
+  </div>
+</div>
+{% endblock %}

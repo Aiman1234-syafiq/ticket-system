@@ -1,0 +1,418 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h4><i class="fas fa-cogs"></i> System Settings</h4>
+            <div class="btn-group">
+                <button class="btn btn-light btn-sm" onclick="saveSettings()">
+                    <i class="fas fa-save"></i> Save All Settings
+                </button>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-sm">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+        
+        <div class="card-body">
+            <ul class="nav nav-tabs" id="settingsTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="email-tab" data-bs-toggle="tab" 
+                            data-bs-target="#email" type="button" role="tab">
+                        <i class="fas fa-envelope"></i> Email Settings
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="backup-tab" data-bs-toggle="tab" 
+                            data-bs-target="#backup" type="button" role="tab">
+                        <i class="fas fa-database"></i> Backup Settings
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="system-tab" data-bs-toggle="tab" 
+                            data-bs-target="#system" type="button" role="tab">
+                        <i class="fas fa-server"></i> System Configuration
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="notification-tab" data-bs-toggle="tab" 
+                            data-bs-target="#notification" type="button" role="tab">
+                        <i class="fas fa-bell"></i> Notifications
+                    </button>
+                </li>
+            </ul>
+            
+            <div class="tab-content p-3 border border-top-0 rounded-bottom" id="settingsTabContent">
+                <!-- EMAIL SETTINGS TAB -->
+                <div class="tab-pane fade show active" id="email" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Enable Email Notifications</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="email_enabled" {% if settings.email_enabled == '1' %}checked{% endif %}>
+                                    <label class="form-check-label" for="email_enabled">
+                                        Send email notifications for system events
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="email_smtp_server" class="form-label">SMTP Server</label>
+                                <input type="text" class="form-control" id="email_smtp_server" 
+                                       value="{{ settings.email_smtp_server }}">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="email_smtp_port" class="form-label">SMTP Port</label>
+                                <input type="number" class="form-control" id="email_smtp_port" 
+                                       value="{{ settings.email_smtp_port }}">
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="email_username" class="form-label">SMTP Username</label>
+                                <input type="text" class="form-control" id="email_username" 
+                                       value="{{ settings.email_username }}">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="email_password" class="form-label">SMTP Password</label>
+                                <input type="password" class="form-control" id="email_password" 
+                                       value="{{ settings.email_password }}">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="email_from" class="form-label">From Email Address</label>
+                                <input type="email" class="form-control" id="email_from" 
+                                       value="{{ settings.email_from }}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6><i class="fas fa-info-circle"></i> Email Testing</h6>
+                            <p>Test your email configuration by sending a test email:</p>
+                            <div class="input-group mb-3">
+                                <input type="email" class="form-control" id="test_email" 
+                                       placeholder="Enter email address to test" 
+                                       value="{{ session.get('email', '') }}">
+                                <button class="btn btn-outline-primary" type="button" 
+                                        onclick="testEmail()">
+                                    <i class="fas fa-paper-plane"></i> Send Test Email
+                                </button>
+                            </div>
+                            <div id="emailTestResult"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- BACKUP SETTINGS TAB -->
+                <div class="tab-pane fade" id="backup" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Automatic Backups</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="backup_auto" {% if settings.backup_auto == '1' %}checked{% endif %}>
+                                    <label class="form-check-label" for="backup_auto">
+                                        Enable automatic daily backups
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="backup_retention_days" class="form-label">
+                                    Backup Retention Period (Days)
+                                </label>
+                                <input type="number" class="form-control" id="backup_retention_days" 
+                                       value="{{ settings.backup_retention_days }}" min="1" max="365">
+                                <div class="form-text">
+                                    Backups older than this number of days will be automatically deleted
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6><i class="fas fa-history"></i> Backup Schedule</h6>
+                                    <p>Current backup status:</p>
+                                    <ul>
+                                        <li><strong>Last Backup:</strong> 
+                                            {% if last_backup %}
+                                                {{ last_backup.created }}
+                                            {% else %}
+                                                Never
+                                            {% endif %}
+                                        </li>
+                                        <li><strong>Backup Count:</strong> {{ backup_count }}</li>
+                                        <li><strong>Total Backup Size:</strong> {{ total_backup_size }}</li>
+                                    </ul>
+                                    <div class="d-grid gap-2">
+                                        <a href="{{ url_for('system_backup') }}" class="btn btn-primary">
+                                            <i class="fas fa-download"></i> Create Manual Backup Now
+                                        </a>
+                                        <a href="{{ url_for('admin_backup_list') }}" class="btn btn-outline-primary">
+                                            <i class="fas fa-list"></i> View All Backups
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- SYSTEM CONFIGURATION TAB -->
+                <div class="tab-pane fade" id="system" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="session_timeout" class="form-label">Session Timeout (Minutes)</label>
+                                <input type="number" class="form-control" id="session_timeout" 
+                                       value="{{ settings.session_timeout }}" min="5" max="1440">
+                                <div class="form-text">
+                                    User session will expire after this many minutes of inactivity
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="items_per_page" class="form-label">Items Per Page</label>
+                                <select class="form-select" id="items_per_page">
+                                    <option value="10" {% if settings.items_per_page == '10' %}selected{% endif %}>10</option>
+                                    <option value="25" {% if settings.items_per_page == '25' %}selected{% endif %}>25</option>
+                                    <option value="50" {% if settings.items_per_page == '50' %}selected{% endif %}>50</option>
+                                    <option value="100" {% if settings.items_per_page == '100' %}selected{% endif %}>100</option>
+                                    <option value="200" {% if settings.items_per_page == '200' %}selected{% endif %}>200</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Auto-Generate Reports</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="report_auto_generate" {% if settings.report_auto_generate == '1' %}checked{% endif %}>
+                                    <label class="form-check-label" for="report_auto_generate">
+                                        Auto-generate weekly reports
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">System Maintenance</label>
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <strong>Warning:</strong> These settings affect system performance.
+                                    Only modify if you understand the consequences.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- NOTIFICATION SETTINGS TAB -->
+                <div class="tab-pane fade" id="notification" role="tabpanel">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Enable Notifications</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="notification_enabled" {% if settings.notification_enabled == '1' %}checked{% endif %}>
+                                    <label class="form-check-label" for="notification_enabled">
+                                        Show system notifications
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Notification Types</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="notify_new_worker" checked disabled>
+                                    <label class="form-check-label" for="notify_new_worker">
+                                        New worker creation
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="notify_ticket_eligible" checked>
+                                    <label class="form-check-label" for="notify_ticket_eligible">
+                                        Ticket eligibility
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="notify_worker_leave" checked>
+                                    <label class="form-check-label" for="notify_worker_leave">
+                                        Worker leaving country
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="notify_system_alert" checked>
+                                    <label class="form-check-label" for="notify_system_alert">
+                                        System alerts
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6><i class="fas fa-bell"></i> Notification Preview</h6>
+                                    <p>Test notification appearance:</p>
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i>
+                                        <strong>Sample Notification:</strong> This is how notifications will appear.
+                                    </div>
+                                    <div class="alert alert-success">
+                                        <i class="fas fa-check-circle"></i>
+                                        <strong>Success:</strong> Operation completed successfully.
+                                    </div>
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <strong>Warning:</strong> Action required.
+                                    </div>
+                                    <div class="alert alert-danger">
+                                        <i class="fas fa-times-circle"></i>
+                                        <strong>Error:</strong> Something went wrong.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Save settings function
+    async function saveSettings() {
+        const settings = {
+            email_enabled: document.getElementById('email_enabled').checked ? '1' : '0',
+            email_smtp_server: document.getElementById('email_smtp_server').value,
+            email_smtp_port: document.getElementById('email_smtp_port').value,
+            email_username: document.getElementById('email_username').value,
+            email_password: document.getElementById('email_password').value,
+            email_from: document.getElementById('email_from').value,
+            backup_auto: document.getElementById('backup_auto').checked ? '1' : '0',
+            backup_retention_days: document.getElementById('backup_retention_days').value,
+            session_timeout: document.getElementById('session_timeout').value,
+            items_per_page: document.getElementById('items_per_page').value,
+            report_auto_generate: document.getElementById('report_auto_generate').checked ? '1' : '0',
+            notification_enabled: document.getElementById('notification_enabled').checked ? '1' : '0'
+        };
+        
+        try {
+            const response = await fetch('/system/settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(settings)
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showNotification('Settings saved successfully!', 'success');
+            } else {
+                showNotification('Failed to save settings: ' + data.message, 'danger');
+            }
+        } catch (error) {
+            showNotification('Error saving settings: ' + error.message, 'danger');
+        }
+    }
+    
+    // Test email function
+    async function testEmail() {
+        const email = document.getElementById('test_email').value;
+        const resultDiv = document.getElementById('emailTestResult');
+        
+        if (!email) {
+            resultDiv.innerHTML = `
+                <div class="alert alert-warning mt-2">
+                    Please enter an email address
+                </div>
+            `;
+            return;
+        }
+        
+        resultDiv.innerHTML = `
+            <div class="alert alert-info mt-2">
+                <i class="fas fa-spinner fa-spin"></i> Sending test email...
+            </div>
+        `;
+        
+        try {
+            const response = await fetch('/system/settings/test-email', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ recipient: email })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-success mt-2">
+                        <i class="fas fa-check-circle"></i> Test email sent successfully!
+                        Please check your inbox.
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-danger mt-2">
+                        <i class="fas fa-times-circle"></i> Failed to send test email: ${data.message}
+                    </div>
+                `;
+            }
+        } catch (error) {
+            resultDiv.innerHTML = `
+                <div class="alert alert-danger mt-2">
+                    <i class="fas fa-times-circle"></i> Error: ${error.message}
+                </div>
+            `;
+        }
+    }
+    
+    // Notification helper
+    function showNotification(message, type) {
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alert.style.cssText = `
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        `;
+        alert.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.body.appendChild(alert);
+        
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+            if (alert.parentNode) {
+                alert.parentNode.removeChild(alert);
+            }
+        }, 5000);
+    }
+</script>
+{% endblock %}

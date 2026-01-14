@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error {{ error_code }} - AirTicket System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .error-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+        
+        .error-header {
+            background: #e74c3c;
+            color: white;
+            padding: 30px 20px;
+        }
+        
+        .error-code {
+            font-size: 72px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .error-title {
+            font-size: 24px;
+            font-weight: 500;
+        }
+        
+        .error-content {
+            padding: 40px 30px;
+        }
+        
+        .error-message {
+            color: #7f8c8d;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+        
+        .error-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            color: #e74c3c;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: 500;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .btn-home {
+            background: #27ae60;
+            margin-left: 10px;
+        }
+        
+        .btn-home:hover {
+            background: #219653;
+        }
+        
+        .btn-back {
+            background: #f39c12;
+            margin-right: 10px;
+        }
+        
+        .btn-back:hover {
+            background: #d68910;
+        }
+        
+        .error-details {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 14px;
+            color: #34495e;
+            text-align: left;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 480px) {
+            .error-code {
+                font-size: 48px;
+            }
+            
+            .error-title {
+                font-size: 20px;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="error-container">
+        <div class="error-header">
+            <div class="error-code">{{ error_code }}</div>
+            <div class="error-title">{{ error_title }}</div>
+        </div>
+        
+        <div class="error-content">
+            <div class="error-icon">
+                {% if error_code == "404" %}
+                    <i class="fas fa-map-signs"></i>
+                {% elif error_code == "500" %}
+                    <i class="fas fa-exclamation-triangle"></i>
+                {% elif error_code == "403" %}
+                    <i class="fas fa-ban"></i>
+                {% else %}
+                    <i class="fas fa-bug"></i>
+                {% endif %}
+            </div>
+            
+            <p class="error-message">
+                {{ error_message }}
+            </p>
+            
+            <div class="btn-group">
+                <a href="javascript:history.back()" class="btn btn-back">
+                    <i class="fas fa-arrow-left"></i> Go Back
+                </a>
+                
+                <a href="{{ url_for('dashboard') if 'dashboard' in url_for.__code__.co_names else '/' }}" 
+                   class="btn btn-home">
+                    <i class="fas fa-home"></i> Home
+                </a>
+                
+                <a href="{{ url_for('support') if 'support' in url_for.__code__.co_names else '#' }}" 
+                   class="btn" style="background: #9b59b6;">
+                    <i class="fas fa-life-ring"></i> Support
+                </a>
+            </div>
+            
+            {% if error_details %}
+            <div class="error-details">
+                <strong>Details:</strong><br>
+                {{ error_details }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Add some interactive effects
+        document.addEventListener('DOMContentLoaded', function() {
+            const errorIcon = document.querySelector('.error-icon i');
+            
+            // Add animation to icon
+            errorIcon.style.animation = 'bounce 1s infinite alternate';
+            
+            // Create CSS animation
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes bounce {
+                    from { transform: translateY(0); }
+                    to { transform: translateY(-10px); }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // Add page load animation
+            document.querySelector('.error-container').style.opacity = '0';
+            document.querySelector('.error-container').style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                document.querySelector('.error-container').style.transition = 'all 0.5s ease';
+                document.querySelector('.error-container').style.opacity = '1';
+                document.querySelector('.error-container').style.transform = 'translateY(0)';
+            }, 100);
+        });
+        
+        // Auto-redirect for certain error codes
+        {% if error_code == "401" %}
+        setTimeout(() => {
+            window.location.href = "{{ url_for('login') if 'login' in url_for.__code__.co_names else '/login' }}";
+        }, 5000);
+        {% endif %}
+    </script>
+</body>
+</html>

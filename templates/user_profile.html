@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>👤 My Profile</h2>
+    </div>
+
+    <div class="grid-2">
+        <div>
+            <p><b>Username:</b> {{ user.username }}</p>
+            <p><b>Full Name:</b> {{ user.full_name }}</p>
+            <p><b>Role:</b> {{ user.role }}</p>
+            <p><b>Email:</b> {{ user.email or '-' }}</p>
+            <p><b>Phone:</b> {{ user.phone or '-' }}</p>
+        </div>
+
+        <div class="stats-box">
+            <h4>📊 My Stats</h4>
+            <p>Workers Created: {{ stats.workers_created }}</p>
+            <p>Workers Assigned: {{ stats.workers_assigned }}</p>
+            <p>Active Workers: {{ stats.active_workers }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">
+        <h3>🕒 Recent Activities</h3>
+    </div>
+    <ul>
+        {% for a in activities %}
+        <li>{{ a.created_at }} — {{ a.description }}</li>
+        {% else %}
+        <li>No activity yet</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<style>
+.grid-2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+.stats-box{
+    background:#f8f9fa;
+    padding:15px;
+    border-radius:6px;
+}
+</style>
+{% endblock %}

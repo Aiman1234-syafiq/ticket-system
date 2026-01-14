@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Deleted Workers{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>🗑 Deleted Workers (Recycle Bin)</h2>
+        <p style="color:#777;">Only Admin & Super Admin can restore</p>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Passport</th>
+                <th>Deleted At</th>
+                <th>Deleted By</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for w in workers %}
+            <tr>
+                <td>{{ w.worker_id }}</td>
+                <td>{{ w.name }}</td>
+                <td>{{ w.passport_no }}</td>
+                <td>{{ w.deleted_at }}</td>
+                <td>{{ w.deleted_by_name }}</td>
+                <td>
+                    <form method="POST"
+                          action="{{ url_for('restore_worker', worker_id=w.worker_id) }}"
+                          onsubmit="return confirm('Restore this worker?');">
+                        <button class="btn btn-success btn-sm">♻ Restore</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align:center;color:#999;">
+                    No deleted workers found
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

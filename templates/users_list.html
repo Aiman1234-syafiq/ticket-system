@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - AirTicket System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>👥 User Management</h2>
+        <a href="{{ url_for('user_new') }}" class="btn btn-success">➕ Add New User</a>
+    </div>
+    
+    <!-- Search and Filter Form -->
+    <div class="card" style="margin-bottom: 20px; background: #f8f9fa;">
+        <div style="padding: 15px;">
+            <form method="GET" action="{{ url_for('users_list') }}">
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="form-label">Search</label>
+                        <input type="text" name="q" value="{{ search_query }}" class="form-control" 
+                               placeholder="Search by username, name, or email...">
+                    </div>
+                    <div class="form-col">
+                        <label class="form-label">Role</label>
+                        <select name="role" class="form-control">
+                            <option value="">All Roles</option>
+                            {% for role_key, role_info in user_roles.items() %}
+                            <option value="{{ role_key }}" {% if role_filter == role_key %}selected{% endif %}>
+                                {{ role_info.name }} ({{ role_key }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-col">
+                        <label class="form-label">Department</label>
+                        <select name="department" class="form-control">
+                            <option value="">All Departments</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept }}" {% if dept_filter == dept %}selected{% endif %}>
+                                {{ dept }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-col">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-control">
+                            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                            <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-top: 15px; display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <a href="{{ url_for('users_list') }}" class="btn btn-secondary">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Role</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Last Login</th>
+                    <th>Workers</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr {% if user.user_id == session.user_id %}style="background-color: #f0f8ff;"{% endif %}>
+                    <td>{{ user.user_id }}</td>
+                    <td>
+                        <strong>{{ user.username }}</strong>
+                        {% if user.email %}
+                        <br><small class="text-muted">{{ user.email }}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.full_name or '-' }}</td>
+                    <td>
+                        {% if user.role == 'SUPER_ADMIN' %}
+                            <span class="badge badge-danger">SUPER ADMIN</span>
+                        {% elif user.role == 'ADMIN' %}
+                            <span class="badge badge-danger">ADMIN</span>
+                        {% elif user.role == 'HR_MANAGER' %}
+                            <span class="badge badge-info">HR MANAGER</span>
+                        {% elif user.role == 'HR_STAFF' %}
+                            <span class="badge badge-info">HR STAFF</span>
+                        {% elif user.role == 'DEPARTMENT_HEAD' %}
+                            <span class="badge badge-warning">DEPT HEAD</span>
+                        {% elif user.role == 'VIEWER' %}
+                            <span class="badge badge-success">VIEWER</span>
+                        {% else %}
+                            <span class="badge badge-secondary">{{ user.role }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.department or '-' }}</td>
+                    <td>
+                        {% if user.is_active %}
+                            <span style="color: #27ae60; font-weight: bold;">✅ Active</span>
+                        {% else %}
+                            <span style="color: #e74c3c; font-weight: bold;">❌ Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ user.created_at[:10] }}
+                        {% if user.created_by_name %}
+                            <br><small>by {{ user.created_by_name }}</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if user.last_login %}
+                            {{ user.last_login[:16] }}
+                            <br>
+                            <small>Logins: {{ user.login_count or 0 }}</small>
+                        {% else %}
+                            Never
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="font-size: 12px;">
+                            <div>Created: {{ user.workers_created or 0 }}</div>
+                            <div>Assigned: {{ user.workers_assigned or 0 }}</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <a href="{{ url_for('user_view', user_id=user.user_id) }}" 
+                               class="btn btn-sm btn-primary">View</a>
+                            
+                            {% if session.role in ['SUPER_ADMIN', 'ADMIN'] %}
+                                <a href="{{ url_for('user_edit', user_id=user.user_id) }}" 
+                                   class="btn btn-sm btn-warning">Edit</a>
+                                
+                                {% if user.user_id != session.user_id %}
+                                    <a href="{{ url_for('user_toggle', user_id=user.user_id) }}" 
+                                       class="btn btn-sm {% if user.is_active %}btn-danger{% else %}btn-success{% endif %}"
+                                       onclick="return confirm('{% if user.is_active %}Deactivate{% else %}Activate{% endif %} this user?')">
+                                        {% if user.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" style="text-align: center; padding: 30px; color: #7f8c8d;">
+                        No users found. <a href="{{ url_for('user_new') }}">Add your first user</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if users %}
+    <div style="margin-top: 15px; color: #7f8c8d; font-size: 12px; display: flex; justify-content: space-between;">
+        <div>
+            Showing {{ users|length }} user(s)
+        </div>
+        <div>
+            Total Active Users: {{ users|selectattr('is_active')|list|length }}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- User Role Permissions Guide -->
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3>📋 Role Permissions Guide</h3>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; padding: 20px;">
+        {% for role_key, role_info in user_roles.items() %}
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; border-left: 4px solid 
+            {% if role_key == 'SUPER_ADMIN' %}#9b59b6
+            {% elif role_key == 'ADMIN' %}#e74c3c
+            {% elif role_key == 'HR_MANAGER' %}#3498db
+            {% elif role_key == 'HR_STAFF' %}#2980b9
+            {% elif role_key == 'DEPARTMENT_HEAD' %}#f39c12
+            {% elif role_key == 'VIEWER' %}#2ecc71
+            {% else %}#95a5a6{% endif %};">
+            <h4 style="color: {% if role_key == 'SUPER_ADMIN' %}#9b59b6
+                          {% elif role_key == 'ADMIN' %}#e74c3c
+                          {% elif role_key == 'HR_MANAGER' %}#3498db
+                          {% elif role_key == 'HR_STAFF' %}#2980b9
+                          {% elif role_key == 'DEPARTMENT_HEAD' %}#f39c12
+                          {% elif role_key == 'VIEWER' %}#2ecc71
+                          {% else %}#95a5a6{% endif %}; 
+                      margin-bottom: 5px;">
+                {{ role_info.name }}
+            </h4>
+            <p style="color: #7f8c8d; font-size: 13px; margin-bottom: 10px;">
+                {{ role_info.description }}
+            </p>
+            <div style="font-size: 11px; color: #666;">
+                <strong>Permissions:</strong>
+                <ul style="margin: 5px 0 0 15px;">
+                    {% if role_key == 'SUPER_ADMIN' %}
+                        <li>Full system access</li>
+                        <li>Manage all users</li>
+                        <li>System configuration</li>
+                    {% elif role_key == 'ADMIN' %}
+                        <li>Manage users</li>
+                        <li>View all workers</li>
+                        <li>Edit all workers</li>
+                        <li>Export all reports</li>
+                    {% elif role_key == 'HR_MANAGER' %}
+                        <li>View all workers</li>
+                        <li>Edit all workers</li>
+                        <li>Export all reports</li>
+                        <li>View audit logs</li>
+                    {% elif role_key == 'HR_STAFF' %}
+                        <li>Create/edit own workers</li>
+                        <li>View all workers</li>
+                        <li>Export all reports</li>
+                    {% elif role_key == 'DEPARTMENT_HEAD' %}
+                        <li>View department workers</li>
+                        <li>Export department reports</li>
+                        <li>No editing rights</li>
+                    {% elif role_key == 'VIEWER' %}
+                        <li>View assigned workers only</li>
+                        <li>Export own reports</li>
+                        <li>Read-only access</li>
+                    {% else %}
+                        <li>Limited view only</li>
+                        <li>No data entry</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

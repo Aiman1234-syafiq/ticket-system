@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<h4 class="mb-3">Records</h4>
+
+<div class="card shadow-sm p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label">Search (Name / Passport)</label>
+      <input name="q" class="form-control" value="{{ q or '' }}" placeholder="type passport or name...">
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label">Ticket Filter</label>
+      <select name="t" class="form-select">
+        <option value="">All</option>
+        <option value="No Free Ticket" {% if t=="No Free Ticket" %}selected{% endif %}>No Ticket</option>
+        <option value="One-way Free Ticket" {% if t=="One-way Free Ticket" %}selected{% endif %}>One-way</option>
+        <option value="Two-way Free Ticket" {% if t=="Two-way Free Ticket" %}selected{% endif %}>Two-way</option>
+      </select>
+    </div>
+
+    <div class="col-md-3 d-flex gap-2">
+      <button class="btn btn-dark w-100" type="submit">Apply</button>
+      <a class="btn btn-outline-dark w-100" href="{{ url_for('list_records') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle shadow-sm">
+    <thead class="table-light">
+      <tr>
+        <th>ID</th><th>Name</th><th>Passport</th><th>Entry</th><th>Years</th><th>Ticket</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r["id"] }}</td>
+        <td class="fw-semibold">{{ r["name"] }}</td>
+        <td>{{ r["passport_no"] }}</td>
+        <td>{{ r["entry_date"] }}</td>
+        <td>{{ r["years_of_service"] }}</td>
+        <td>
+          {% if "Two-way" in r["ticket_type"] %}
+            <span class="badge bg-success">{{ r["ticket_type"] }}</span>
+          {% elif "One-way" in r["ticket_type"] %}
+            <span class="badge bg-warning text-dark">{{ r["ticket_type"] }}</span>
+          {% else %}
+            <span class="badge bg-danger">{{ r["ticket_type"] }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <a class="btn btn-sm btn-outline-dark" href="{{ url_for('print_view', worker_id=r['id']) }}">Print</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

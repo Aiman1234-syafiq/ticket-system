@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Log - AirTicket System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>📝 Audit Trail</h2>
+        <span style="color: #7f8c8d; font-size: 14px;">System activity log</span>
+    </div>
+    
+    <form method="GET" action="{{ url_for('audit_log') }}" style="margin-bottom: 20px;">
+        <div style="display: flex; gap: 10px;">
+            <input type="text" name="q" value="{{ q }}" class="form-control" 
+                   placeholder="Search username, action, or target...">
+            <button type="submit" class="btn btn-primary">Search</button>
+            {% if q %}
+                <a href="{{ url_for('audit_log') }}" class="btn btn-warning">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+    
+    <div style="overflow-x: auto; max-height: 600px; overflow-y: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                    <th>Target</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td style="font-family: monospace; font-size: 12px;">
+                        {{ log.created_at[:19] }}
+                    </td>
+                    <td>
+                        <span style="font-weight: bold;">{{ log.username }}</span>
+                    </td>
+                    <td>
+                        <span style="background: {% if log.role == 'ADMIN' %}#2c3e50{% else %}#7f8c8d{% endif %}; 
+                              color: white; padding: 2px 6px; border-radius: 3px; font-size: 11px;">
+                            {{ log.role }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if log.action == 'LOGIN' %}
+                            <span style="color: #27ae60; font-weight: bold;">🔑 LOGIN</span>
+                        {% elif log.action == 'LOGOUT' %}
+                            <span style="color: #e74c3c; font-weight: bold;">🚪 LOGOUT</span>
+                        {% elif 'CREATE' in log.action %}
+                            <span style="color: #3498db; font-weight: bold;">➕ {{ log.action }}</span>
+                        {% elif 'LEAVE' in log.action %}
+                            <span style="color: #f39c12; font-weight: bold;">🛫 {{ log.action }}</span>
+                        {% elif 'REENTRY' in log.action %}
+                            <span style="color: #9b59b6; font-weight: bold;">🛬 {{ log.action }}</span>
+                        {% else %}
+                            <span style="color: #7f8c8d;">{{ log.action }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-family: monospace; font-size: 12px;">
+                        {{ log.target }}
+                    </td>
+                    <td style="font-size: 12px; color: #7f8c8d; max-width: 300px; word-break: break-all;">
+                        {{ log.detail }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px; color: #7f8c8d;">
+                        No audit logs found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div style="margin-top: 15px; color: #7f8c8d; font-size: 12px;">
+        Showing latest {{ logs|length }} audit entries
+    </div>
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3>ℹ️ About Audit Log</h3>
+    </div>
+    <div style="color: #7f8c8d;">
+        <p>The audit log records all important system activities including:</p>
+        <ul style="margin-left: 20px; margin-top: 10px;">
+            <li>User logins and logouts</li>
+            <li>Worker creation and updates</li>
+            <li>Service period changes (entry/exit)</li>
+            <li>Report exports</li>
+            <li>System configuration changes</li>
+        </ul>
+        <p style="margin-top: 10px; font-size: 12px;">
+            🔐 This log cannot be modified or deleted to ensure system integrity.
+        </p>
+    </div>
+</div>
+{% endblock %}

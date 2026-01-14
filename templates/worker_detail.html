@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}{{ worker.name }} - AirTicket System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>👤 Worker Details: {{ worker.name }}</h2>
+        <a href="{{ url_for('workers_list') }}" class="btn btn-primary">← Back to List</a>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
+        <div>
+            <h3 style="color: #2c3e50; margin-bottom: 15px;">📋 Basic Information</h3>
+            <table style="width: 100%;">
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Worker ID:</td>
+                    <td style="padding: 8px 0; font-weight: bold;">{{ worker.worker_id }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Full Name:</td>
+                    <td style="padding: 8px 0; font-weight: bold;">{{ worker.name }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Passport No:</td>
+                    <td style="padding: 8px 0; font-weight: bold; font-family: monospace;">{{ worker.passport_no }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Created:</td>
+                    <td style="padding: 8px 0;">{{ worker.created_at[:10] }}</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div>
+            <h3 style="color: #2c3e50; margin-bottom: 15px;">🎫 Current Status</h3>
+            {% if active_period %}
+            <table style="width: 100%;">
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Status:</td>
+                    <td style="padding: 8px 0;">
+                        <span style="background: #27ae60; color: white; padding: 3px 8px; border-radius: 3px; font-size: 12px;">
+                            ✅ ACTIVE IN COUNTRY
+                        </span>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Entry Date:</td>
+                    <td style="padding: 8px 0; font-weight: bold;">{{ active_period.entry_date }}</td>
+                </tr>
+
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Years Service:</td>
+                    <td style="padding: 8px 0; font-weight: bold; font-size: 18px;">
+                        {{ active_years }} years
+                    </td>
+                </tr>
+
+                <!-- ✅ ADDED: EXACT DURATION -->
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Exact Duration:</td>
+                    <td style="padding: 8px 0; font-weight: bold; color: #34495e;">
+                        {{ duration_text }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding: 8px 0; color: #7f8c8d;">Ticket Status:</td>
+                    <td style="padding: 8px 0; font-weight: bold;">
+                        {% if active_ticket == "Two-way Free Ticket" %}
+                            <span style="color: #27ae60;">✈️✈️ TWO-WAY FREE TICKET</span>
+                        {% elif active_ticket == "One-way Free Ticket" %}
+                            <span style="color: #f39c12;">✈️ ONE-WAY FREE TICKET</span>
+                        {% else %}
+                            <span style="color: #e74c3c;">❌ NO FREE TICKET</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+            {% else %}
+            <div style="text-align: center; padding: 20px; background: #f8f9fa; border-radius: 5px;">
+                <p style="color: #e74c3c; font-weight: bold;">❌ CURRENTLY OVERSEAS</p>
+                <p style="color: #7f8c8d; margin-top: 10px;">Worker has left the country</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% if active_period %}
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 5px; margin-bottom: 20px;">
+        <h3 style="color: #2c3e50; margin-bottom: 15px;">⏳ Eligibility Countdown</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div style="text-align: center; padding: 15px; background: white; border-radius: 5px;">
+                <div style="font-size: 12px; color: #7f8c8d;">1-WAY TICKET</div>
+                <div style="font-size: 20px; font-weight: bold; color: #f39c12; margin: 5px 0;">
+                    {{ countdown_one_way }}
+                </div>
+                <div style="font-size: 11px; color: #95a5a6;">(Minimum 3 years service)</div>
+            </div>
+            <div style="text-align: center; padding: 15px; background: white; border-radius: 5px;">
+                <div style="font-size: 12px; color: #7f8c8d;">2-WAY TICKET</div>
+                <div style="font-size: 20px; font-weight: bold; color: #27ae60; margin: 5px 0;">
+                    {{ countdown_two_way }}
+                </div>
+                <div style="font-size: 11px; color: #95a5a6;">(Minimum 5 years service)</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Leave Country Form -->
+    <div class="card" style="background: #fff3cd; border: 1px solid #ffeaa7;">
+        <div class="card-header">
+            <h3 style="color: #856404;">🛫 Leave Country</h3>
+        </div>
+        <form method="POST" action="{{ url_for('leave_country', worker_id=worker.worker_id) }}">
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 15px; align-items: end;">
+                <div>
+                    <label class="form-label">Exit Date *</label>
+                    <input type="date" name="exit_date" class="form-control" required 
+                           value="{{ date.today().isoformat() }}">
+                </div>
+                <div>
+                    <label class="form-label">Exit Reason *</label>
+                    <select name="exit_reason" class="form-control" required>
+                        <option value="">Select reason</option>
+                        {% for reason in exit_reasons %}
+                        <option value="{{ reason }}">{{ reason }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-danger" style="width: 100%;">
+                        Mark as Left Country
+                    </button>
+                </div>
+            </div>
+            <small style="color: #856404; display: block; margin-top: 10px;">
+                ⚠️ This will close the current service period. Worker becomes overseas.
+            </small>
+        </form>
+    </div>
+    {% else %}
+    <!-- Re-entry Form -->
+    <div class="card" style="background: #d4edda; border: 1px solid #c3e6cb;">
+        <div class="card-header">
+            <h3 style="color: #155724;">🛬 Re-Entry to Country</h3>
+        </div>
+        <form method="POST" action="{{ url_for('reentry', worker_id=worker.worker_id) }}">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; align-items: end;">
+                <div>
+                    <label class="form-label">Entry Date *</label>
+                    <input type="date" name="entry_date" class="form-control" required 
+                           value="{{ date.today().isoformat() }}">
+                </div>
+                <div>
+                    <label class="form-label">Entry Reason *</label>
+                    <select name="entry_reason" class="form-control" required>
+                        <option value="">Select reason</option>
+                        {% for reason in entry_reasons %}
+                        <option value="{{ reason }}">{{ reason }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Permit Duration *</label>
+                    <select name="permit_duration" class="form-control" required>
+                        <option value="">Select duration</option>
+                        <option value="1 Year">1 Year</option>
+                        <option value="2 Years">2 Years</option>
+                        <option value="3 Years">3 Years</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top: 15px;">
+                <button type="submit" class="btn btn-success">Create Re-entry Record</button>
+            </div>
+            <small style="color: #155724; display: block; margin-top: 10px;">
+                ✅ This starts a new service period for the worker.
+            </small>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Service History -->
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h3>📜 Service History</h3>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Period ID</th>
+                    <th>Entry Date</th>
+                    <th>Exit Date</th>
+                    <th>Duration</th>
+                    <th>Years</th>
+                    <th>Ticket</th>
+                    <th>Entry Reason</th>
+                    <th>Exit Reason</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for period in periods %}
+                <tr {% if period.exit_date == None %}style="background: #e8f5e8;"{% endif %}>
+                    <td>{{ period.period_id }}</td>
+                    <td><strong>{{ period.entry_date }}</strong></td>
+                    <td>
+                        {% if period.exit_date %}
+                            {{ period.exit_date }}
+                        {% else %}
+                            <span style="color: #27ae60; font-weight: bold;">ACTIVE</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ period.permit_duration }}</td>
+                    <td>
+                        <span style="font-weight: bold; {% if period.years_calc >= 5 %}color: #27ae60;{% elif period.years_calc >= 3 %}color: #f39c12;{% endif %}">
+                            {{ period.years_calc }} years
+                        </span>
+                    </td>
+                    <td>
+                        {% if period.ticket_calc == "Two-way Free Ticket" %}
+                            <span style="color: #27ae60;">✈️✈️ 2-Way</span>
+                        {% elif period.ticket_calc == "One-way Free Ticket" %}
+                            <span style="color: #f39c12;">✈️ 1-Way</span>
+                        {% else %}
+                            <span style="color: #95a5a6;">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ period.entry_reason }}</td>
+                    <td>{{ period.exit_reason }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 30px; color: #7f8c8d;">
+                        No service periods recorded yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
