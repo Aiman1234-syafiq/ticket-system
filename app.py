@@ -12,6 +12,29 @@ from email.mime.multipart import MIMEMultipart
 from openpyxl import Workbook
 
 # =====================================================
+# 📅 DATE & YEAR CALCULATION (WAJIB DI ATAS)
+# =====================================================
+
+def parse_date(d: str) -> date:
+    return datetime.strptime(d, "%Y-%m-%d").date()
+
+def years_between(start: date, end: date) -> int:
+    if end < start:
+        return 0
+
+    years = end.year - start.year
+
+    if (end.month, end.day) < (start.month, start.day):
+        return years
+    else:
+        return years + 1
+
+def sqlite_years_between(entry_date_str, today_str):
+    entry = parse_date(entry_date_str)
+    today = parse_date(today_str)
+    return years_between(entry, today)
+
+# =====================================================
 # 🔐 DEFAULT ADMIN
 # =====================================================
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
@@ -448,6 +471,11 @@ def migrate_db():
     conn.commit()
     conn.close()
 
+# =====================================================
+# 🚀 AUTO INIT (RENDER / GUNICORN SAFE)
+# =====================================================
+init_db()
+migrate_db()
 
 
 # ---------- AUDIT & ACTIVITY LOGGING ----------
@@ -491,27 +519,7 @@ def audit(action: str, target: str, detail: str):
     conn.close()
 
 # ---------- BUSINESS LOGIC FUNCTIONS ----------
-def parse_date(d: str) -> date:
-    """Convert string to date object"""
-    return datetime.strptime(d, "%Y-%m-%d").date()
 
-
-
-def years_between(start: date, end: date) -> int:
-    if end < start:
-        return 0
-
-    years = end.year - start.year
-
-    # Kalau belum lepas anniversary tahun ini, jangan tambah year
-    if (end.month, end.day) < (start.month, start.day):
-        return years
-    else:
-        return years + 1
-def sqlite_years_between(entry_date_str, today_str):
-    entry = parse_date(entry_date_str)
-    today = parse_date(today_str)
-    return years_between(entry, today)
 
 def completed_years(start: date, end: date) -> int:
     years = end.year - start.year
