@@ -15,7 +15,7 @@ from openpyxl import Workbook
 # 🔐 DEFAULT ADMIN
 # =====================================================
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "change-this")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 
 # =====================================================
 
