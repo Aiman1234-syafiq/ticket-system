@@ -1,0 +1,16 @@
+# Database
+*.db
+
+# Backups
+backups/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment
+.env
+
+# OS files
+Thumbs.db
+.DS_Store
